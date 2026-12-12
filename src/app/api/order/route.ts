@@ -2,15 +2,32 @@ import { NextResponse } from 'next/server'
 import { CATALOG_PRODUCTS } from '@/lib/catalog-data'
 import { generateReferenceCode, formatFixedOrderWhatsApp, FixedOrderItem } from '@/lib/whatsapp'
 import { addAdminOrder, getAdminProducts } from '@/lib/admin-store'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request)
+    const rl = checkRateLimit(`public:order:${ip}`, 15, 5 * 60 * 1000)
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Terlalu banyak permintaan order dalam waktu singkat. Mohon tunggu sebentar.' },
+        { status: 429 }
+      )
+    }
+
     const body = await request.json()
     const { order, attribution } = body
 
     if (!order || !order.customerName || !order.phone || !Array.isArray(order.items) || order.items.length === 0) {
       return NextResponse.json(
         { error: 'Rincian pemesanan tidak lengkap.' },
+        { status: 400 }
+      )
+    }
+
+    if (order.items.length > 50 || String(order.customerName).length > 150 || String(order.notes || '').length > 1000) {
+      return NextResponse.json(
+        { error: 'Ukuran data pemesanan melebihi batas wajar.' },
         { status: 400 }
       )
     }

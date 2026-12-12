@@ -4,9 +4,19 @@ import {
   formatRawInquiryWhatsApp,
   formatCorporateInquiryWhatsApp,
 } from '@/lib/whatsapp'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request)
+    const rl = checkRateLimit(`public:lead:${ip}`, 15, 5 * 60 * 1000)
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Terlalu banyak permintaan dalam waktu singkat. Mohon tunggu sebentar.' },
+        { status: 429 }
+      )
+    }
+
     const body = await request.json()
     const { type, payload, attribution } = body
 

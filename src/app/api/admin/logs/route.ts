@@ -1,11 +1,6 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { getActivityLogs } from '@/lib/admin-store'
-
-async function checkAuth(): Promise<boolean> {
-  const cookieStore = await cookies()
-  return cookieStore.get('hatoba_admin_session')?.value === 'authenticated'
-}
+import { verifyAdminSession as checkAuth } from '@/lib/auth'
 
 export async function GET() {
   const isAuth = await checkAuth()

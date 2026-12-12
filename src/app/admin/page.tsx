@@ -43,10 +43,14 @@ import {
   Check,
   X,
   Scale,
+  Eye,
+  EyeOff,
+  KeyRound,
 } from 'lucide-react'
 import { AdminOrder, AdminProduct, ActivityLog, OrderStatus, OrderItem } from '@/lib/admin-store'
 import OrderPrintModal from '@/components/admin/OrderPrintModal'
 import PosCashierTab from '@/components/admin/PosCashierTab'
+import ChangePasswordModal from '@/components/admin/ChangePasswordModal'
 
 export interface CustomerProfile {
   id: string
@@ -72,6 +76,8 @@ export default function AdminPage() {
   // Auth state
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null)
   const [passwordInput, setPasswordInput] = useState('')
+  const [showLoginPassword, setShowLoginPassword] = useState(false)
+  const [showChangePasswordModal, setShowChangePasswordModal] = useState(false)
   const [loginError, setLoginError] = useState('')
   const [loginLoading, setLoginLoading] = useState(false)
 
@@ -864,14 +870,25 @@ export default function AdminPage() {
               <label className="block text-xs font-semibold text-[#48564F] mb-1.5">
                 Kata Sandi / PIN Admin
               </label>
-              <input
-                type="password"
-                required
-                placeholder="Masukkan PIN (Default: hatoba2026)"
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-[#D8CEBE] text-sm text-[#111613] focus:outline-none focus:border-[#C59B47] focus:bg-white transition-colors"
-              />
+              <div className="relative">
+                <input
+                  type={showLoginPassword ? 'text' : 'password'}
+                  required
+                  placeholder="Masukkan PIN Admin"
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  className="w-full pl-4 pr-11 py-3 rounded-xl bg-[#FAF8F5] border border-[#D8CEBE] text-sm text-[#111613] focus:outline-none focus:border-[#C59B47] focus:bg-white transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPassword(!showLoginPassword)}
+                  tabIndex={-1}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors cursor-pointer"
+                  title={showLoginPassword ? 'Sembunyikan sandi' : 'Lihat sandi'}
+                >
+                  {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             <button
@@ -966,6 +983,16 @@ export default function AdminPage() {
               <ExternalLink className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Lihat Web</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setShowChangePasswordModal(true)}
+              className="p-2 rounded-lg border border-[#E2D6C5] text-[#8C6B24] hover:bg-[#FAF4E8] transition-all text-xs flex items-center gap-1.5 font-medium cursor-pointer"
+              title="Pengaturan & Ganti Password Admin"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Ganti Sandi</span>
+            </button>
 
             <button
               onClick={handleLogout}
@@ -3715,6 +3742,12 @@ export default function AdminPage() {
           <span>{toast.message}</span>
         </div>
       )}
+      <ChangePasswordModal
+        isOpen={showChangePasswordModal}
+        onClose={() => setShowChangePasswordModal(false)}
+        endpoint="/api/admin/auth"
+        portalLabel="Portal Admin & POS Kasir HATOBA"
+      />
     </div>
   )
 }

@@ -1,11 +1,6 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { updateFinanceConfig, computeFinancialReport } from '@/lib/finance-store'
-
-async function checkFinanceAuth(): Promise<boolean> {
-  const cookieStore = await cookies()
-  return cookieStore.get('hatoba_finance_session')?.value === 'authenticated'
-}
+import { verifyFinanceSession as checkFinanceAuth } from '@/lib/auth'
 
 export const dynamic = 'force-dynamic'
 

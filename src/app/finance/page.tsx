@@ -57,7 +57,10 @@ import {
   BookMarked,
   UserCheck,
   ListOrdered,
+  EyeOff,
+  KeyRound,
 } from 'lucide-react'
+import ChangePasswordModal from '@/components/admin/ChangePasswordModal'
 import {
   FinanceTransaction,
   FinanceCategory,
@@ -96,6 +99,8 @@ export default function FinanceERPPage() {
   // Auth state
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null)
   const [pinInput, setPinInput] = useState('')
+  const [showPinInput, setShowPinInput] = useState(false)
+  const [showChangePasswordModal, setShowChangePasswordModal] = useState(false)
   const [authLoading, setAuthLoading] = useState(false)
   const [authError, setAuthError] = useState('')
 
@@ -221,13 +226,23 @@ export default function FinanceERPPage() {
     checkFinanceAuth()
   }, [])
 
-  // 2. Real-Time Silent Auto-Polling Interval (Data Live tanpa Refresh Manual - dapat dijeda untuk Cut-Off)
+  // 2. Real-Time Silent Auto-Polling Interval (60s + visibility-aware untuk hemat Vercel & Supabase Free Tier)
   useEffect(() => {
     if (!isAuthenticated || !isAutoSyncEnabled) return
     const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return
       fetchFinanceData(true)
-    }, 12000) // Sinkronisasi otomatis setiap 12 detik di latar belakang
-    return () => clearInterval(interval)
+    }, 60000)
+
+    const onVisibilityChange = () => {
+      if (!document.hidden) fetchFinanceData(true)
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
   }, [isAuthenticated, isAutoSyncEnabled])
 
   const checkFinanceAuth = async () => {
@@ -940,15 +955,23 @@ export default function FinanceERPPage() {
               </label>
               <div className="relative">
                 <input
-                  type="password"
+                  type={showPinInput ? 'text' : 'password'}
                   placeholder="Masukkan PIN Keuangan..."
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
-                  className="w-full px-4 py-3 bg-[#0F1411] border border-[#3A4B40] rounded-xl text-white text-sm focus:outline-none focus:border-[#C59B47] focus:ring-1 focus:ring-[#C59B47]"
+                  className="w-full pl-4 pr-11 py-3 bg-[#0F1411] border border-[#3A4B40] rounded-xl text-white text-sm focus:outline-none focus:border-[#C59B47] focus:ring-1 focus:ring-[#C59B47]"
                   required
                   autoFocus
                 />
-                <Lock className="w-4 h-4 text-gray-500 absolute right-3.5 top-3.5" />
+                <button
+                  type="button"
+                  onClick={() => setShowPinInput(!showPinInput)}
+                  tabIndex={-1}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors cursor-pointer"
+                  title={showPinInput ? 'Sembunyikan sandi' : 'Lihat sandi'}
+                >
+                  {showPinInput ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 
@@ -1345,6 +1368,17 @@ export default function FinanceERPPage() {
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Catat Kas</span>
+              </button>
+
+              {/* Tombol Pengaturan Ganti Sandi */}
+              <button
+                type="button"
+                onClick={() => setShowChangePasswordModal(true)}
+                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#FAF8F5] hover:bg-[#FAF4E8] text-[#8C6B24] border border-[#D8CEBE] text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                title="Pengaturan & Ganti Password Finance"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Ganti Sandi</span>
               </button>
 
               {/* Tombol Logout Sesi Keuangan */}
@@ -5193,6 +5227,12 @@ export default function FinanceERPPage() {
           <span>{toast.message}</span>
         </div>
       )}
+      <ChangePasswordModal
+        isOpen={showChangePasswordModal}
+        onClose={() => setShowChangePasswordModal(false)}
+        endpoint="/api/finance/auth"
+        portalLabel="Portal Mini ERP & Keuangan HATOBA"
+      />
     </div>
   )
 }

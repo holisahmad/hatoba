@@ -1,12 +1,7 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import path from 'path'
 import { supabaseAdmin, HATOBA_BUCKET } from '@/lib/supabase'
-
-async function checkAuth(): Promise<boolean> {
-  const cookieStore = await cookies()
-  return cookieStore.get('hatoba_admin_session')?.value === 'authenticated'
-}
+import { verifyAdminSession as checkAuth } from '@/lib/auth'
 
 const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.gif']
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB

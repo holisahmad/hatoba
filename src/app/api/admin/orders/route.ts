@@ -1,12 +1,7 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { getAdminOrders, updateAdminOrderStatus, markOrderAsPaid, recordOrderPayment, updateOrderMarketing, addAdminOrder, OrderStatus, AdminOrder } from '@/lib/admin-store'
 import { generateReferenceCode } from '@/lib/whatsapp'
-
-async function checkAuth(): Promise<boolean> {
-  const cookieStore = await cookies()
-  return cookieStore.get('hatoba_admin_session')?.value === 'authenticated'
-}
+import { verifyAdminSession as checkAuth } from '@/lib/auth'
 
 export const dynamic = 'force-dynamic'
 
