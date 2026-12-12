@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import Image from 'next/image'
 import {
   Plus,
@@ -8,6 +8,7 @@ import {
   Trash2,
   Receipt,
   User,
+  Users,
   Phone,
   Building,
   MapPin,
@@ -83,6 +84,98 @@ export default function PosCashierTab({
   const [historyFilter, setHistoryFilter] = useState<'POS' | 'ALL'>('POS')
   const [isRefreshingHistory, setIsRefreshingHistory] = useState(false)
 
+  // Customer Lookup Modal state
+  const [showCustomerModal, setShowCustomerModal] = useState(false)
+  const [customerSearch, setCustomerSearch] = useState('')
+  const [selectedCustomerKey, setSelectedCustomerKey] = useState<string | null>(null)
+
+  const savedCustomers = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        key: string
+        customerName: string
+        businessName: string
+        phone: string
+        hubArea: 'Bali' | 'Yogyakarta'
+        city: string
+        marketingName: string
+        orderCount: number
+        lastOrderAt: string
+      }
+    >()
+
+    const sorted = [...recentOrders].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    )
+
+    for (const o of sorted) {
+      const name = (o.customerName || '').trim()
+      if (!name) continue
+      const biz = (o.businessName || '').trim()
+      const key = `${name.toLowerCase()}|${biz.toLowerCase()}`
+      const existing = map.get(key)
+      if (!existing) {
+        const hub: 'Bali' | 'Yogyakarta' =
+          o.hubArea === 'Yogyakarta' || (o.city || '').toLowerCase().includes('yogya')
+            ? 'Yogyakarta'
+            : 'Bali'
+        map.set(key, {
+          key,
+          customerName: name,
+          businessName: biz,
+          phone: o.phone && o.phone !== '-' ? o.phone : '',
+          hubArea: hub,
+          city: o.city || (hub === 'Bali' ? 'Denpasar' : 'Yogyakarta'),
+          marketingName: o.marketingName && o.marketingName !== 'Kasir POS' ? o.marketingName : '',
+          orderCount: 1,
+          lastOrderAt: o.createdAt,
+        })
+      } else {
+        existing.orderCount += 1
+        if (!existing.phone && o.phone && o.phone !== '-') existing.phone = o.phone
+        if (!existing.businessName && biz) existing.businessName = biz
+        if (!existing.marketingName && o.marketingName && o.marketingName !== 'Kasir POS') {
+          existing.marketingName = o.marketingName
+        }
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.customerName.localeCompare(b.customerName, 'id'))
+  }, [recentOrders])
+
+  const filteredSavedCustomers = useMemo(() => {
+    const q = customerSearch.trim().toLowerCase()
+    if (!q) return savedCustomers
+    return savedCustomers.filter(
+      (c) =>
+        c.customerName.toLowerCase().includes(q) ||
+        c.businessName.toLowerCase().includes(q) ||
+        c.city.toLowerCase().includes(q) ||
+        c.phone.toLowerCase().includes(q)
+    )
+  }, [savedCustomers, customerSearch])
+
+  const handleApplySelectedCustomer = () => {
+    const found = savedCustomers.find((c) => c.key === selectedCustomerKey)
+    if (!found) {
+      showToast('Pilih salah satu pelanggan dari daftar terlebih dahulu.', 'error')
+      return
+    }
+    setCustomerName(found.customerName)
+    setBusinessName(found.businessName)
+    setPhone(found.phone)
+    setHubArea(found.hubArea)
+    setCity(found.city)
+    if (found.marketingName) {
+      setMarketingName(found.marketingName)
+    }
+    setShowCustomerModal(false)
+    setCustomerSearch('')
+    setSelectedCustomerKey(null)
+    showToast(`Data pelanggan "${found.customerName}" berhasil diisi.`, 'success')
+  }
+
   // Raw Product (Nego WA) state
   const [showRawModal, setShowRawModal] = useState(false)
   const [rawProductName, setRawProductName] = useState('Babat Fresh Frozen')
@@ -100,7 +193,7 @@ export default function PosCashierTab({
       return
     }
 
-    const parsedQty = parseFloat(rawQty)
+    const parsedQty = Math.round(parseFloat(rawQty) * 100) / 100
     if (isNaN(parsedQty) || parsedQty <= 0) {
       showToast('Kuantitas / timbangan harus berupa angka lebih dari 0.', 'error')
       return
@@ -230,7 +323,7 @@ export default function PosCashierTab({
     setCart((prev) => {
       const next = [...prev]
       const curr = next[index]
-      const newQty = curr.quantity + delta
+      const newQty = Math.round((curr.quantity + delta) * 100) / 100
       if (newQty <= 0) {
         return next.filter((_, i) => i !== index)
       }
@@ -580,9 +673,29 @@ export default function PosCashierTab({
 
           {/* Customer Data */}
           <div className="space-y-3 bg-[#FAF8F5] p-3.5 rounded-2xl border border-[#EAE4DC] text-xs">
-            <span className="font-bold text-[11px] text-[#48564F] uppercase tracking-wider block">
-              Data Pelanggan / Dapur
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-[11px] text-[#48564F] uppercase tracking-wider">
+                Data Pelanggan / Dapur
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomerSearch('')
+                  setSelectedCustomerKey(null)
+                  setShowCustomerModal(true)
+                }}
+                className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FAF4E8] border border-[#D8CEBE] hover:border-[#C59B47] text-[#8C6B24] font-bold text-[11px] flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
+                title="Pilih pelanggan yang sudah ada di database"
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Pilih Pelanggan</span>
+                {savedCustomers.length > 0 && (
+                  <span className="text-[10px] font-mono bg-[#FAF4E8] px-1.5 rounded-full border border-[#E2D6C5]">
+                    {savedCustomers.length}
+                  </span>
+                )}
+              </button>
+            </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
@@ -705,7 +818,7 @@ export default function PosCashierTab({
                         <Minus className="w-3 h-3" />
                       </button>
                       <span className="font-mono font-bold px-1 text-center text-xs whitespace-nowrap">
-                        {it.quantity} {it.unit ? it.unit : ''}
+                        {Number(it.quantity.toFixed(2))} {it.unit ? it.unit : ''}
                       </span>
                       <button
                         type="button"
@@ -1391,6 +1504,117 @@ export default function PosCashierTab({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL PILIH PELANGGAN DARI DATABASE */}
+      {showCustomerModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-stone-200 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[85vh]">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#FAF6F0] border border-[#E2D6C5] flex items-center justify-center text-[#8C6B24]">
+                  <Users className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-serif-title font-bold text-lg text-[#111613]">
+                    Pilih Data Pelanggan
+                  </h3>
+                  <p className="text-[11px] text-[#5C6E65]">
+                    Pilih konsumen yang sudah pernah order, lalu klik OK untuk mengisi otomatis.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCustomerModal(false)}
+                className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-700 transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Search Input */}
+            <div className="relative mt-4">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                autoFocus
+                placeholder="Cari nama pemesan, resto, kota, atau no. HP..."
+                value={customerSearch}
+                onChange={(e) => setCustomerSearch(e.target.value)}
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#D8CEBE] text-xs text-[#111613] focus:outline-none focus:border-[#C59B47] focus:bg-white"
+              />
+            </div>
+
+            {/* Customer List */}
+            <div className="mt-3 flex-1 overflow-y-auto space-y-2 pr-1 min-h-[180px]">
+              {filteredSavedCustomers.length === 0 ? (
+                <div className="py-10 text-center text-xs text-gray-400 border-2 border-dashed border-gray-200 rounded-2xl">
+                  {savedCustomers.length === 0
+                    ? 'Belum ada data pelanggan di database.'
+                    : 'Pelanggan tidak ditemukan. Tutup popup untuk input sebagai pelanggan baru.'}
+                </div>
+              ) : (
+                filteredSavedCustomers.map((c) => {
+                  const isSelected = selectedCustomerKey === c.key
+                  return (
+                    <button
+                      key={c.key}
+                      type="button"
+                      onClick={() => setSelectedCustomerKey(c.key)}
+                      className={`w-full text-left p-3 rounded-2xl border transition-all flex items-center justify-between gap-3 cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#FAF6EE] border-[#8C6B24] ring-1 ring-[#8C6B24]/30 shadow-xs'
+                          : 'bg-[#FCFAF7] border-[#EAE4DC] hover:border-[#C59B47]'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-xs text-[#111613] truncate flex items-center gap-1.5">
+                          <span>{c.customerName}</span>
+                          {c.businessName && c.businessName !== c.customerName && (
+                            <span className="text-[10px] font-normal text-gray-500 truncate">
+                              ({c.businessName})
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-gray-500 mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                          <span>📍 {c.city} ({c.hubArea})</span>
+                          {c.phone && <span>📞 {c.phone}</span>}
+                          {c.marketingName && <span>👤 Sales: {c.marketingName}</span>}
+                        </div>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-700">
+                          {c.orderCount} order
+                        </span>
+                      </div>
+                    </button>
+                  )
+                })
+              )}
+            </div>
+
+            {/* Footer Actions */}
+            <div className="flex items-center gap-2.5 pt-4 mt-2 border-t border-gray-100">
+              <button
+                type="button"
+                onClick={() => setShowCustomerModal(false)}
+                className="flex-1 py-2.5 rounded-xl border border-gray-300 text-gray-700 text-xs font-bold hover:bg-gray-50 transition-colors cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={!selectedCustomerKey}
+                onClick={handleApplySelectedCustomer}
+                className="flex-1 py-2.5 rounded-xl bg-[#8C6B24] hover:bg-[#74571B] disabled:opacity-40 text-white text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>OK · Gunakan Pelanggan</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
