@@ -583,7 +583,7 @@ export default function AdminPage() {
     ]
 
     const rows = orders.map((o) => {
-      const itemsDetail = o.items.map((i) => `${i.productName} (${i.variantName}) x${i.quantity}`).join('; ')
+      const itemsDetail = o.items.map((i) => `${i.productName} (${i.variantName}) x${Number(i.quantity.toFixed(2))}`).join('; ')
       return [
         `"${o.referenceCode}"`,
         `"${new Date(o.createdAt).toLocaleString('id-ID')}"`,
@@ -715,11 +715,11 @@ export default function AdminPage() {
       sortedOrders.forEach((o) => {
         o.items?.forEach((it) => {
           const current = itemMap.get(it.productName) || 0
-          itemMap.set(it.productName, current + it.quantity)
+          itemMap.set(it.productName, Math.round((current + it.quantity) * 100) / 100)
         })
       })
       const itemsBought = Array.from(itemMap.entries())
-        .map(([name, totalQty]) => ({ name, totalQty }))
+        .map(([name, totalQty]) => ({ name, totalQty: Number(totalQty.toFixed(2)) }))
         .sort((a, b) => b.totalQty - a.totalQty)
 
       // Loyalty tier assignment
@@ -1462,7 +1462,7 @@ export default function AdminPage() {
                             <ul className="space-y-1">
                               {ord.items.map((it, i) => (
                                 <li key={i} className="text-[11px] text-[#111613]">
-                                  <span className="font-semibold">{it.quantity}x</span> {it.productName}{' '}
+                                  <span className="font-semibold">{Number(it.quantity.toFixed(2))}x</span> {it.productName}{' '}
                                   <span className="text-gray-400">({it.variantName})</span>
                                 </li>
                               ))}
@@ -1482,7 +1482,7 @@ export default function AdminPage() {
                             </span>
                             {ord.originalItems && (
                               <span className="text-[9px] text-gray-400 block mt-0.5">
-                                (Order awal: {ord.originalItems.reduce((acc, it) => acc + it.quantity, 0)} pk)
+                                (Order awal: {Number(ord.originalItems.reduce((acc, it) => acc + it.quantity, 0).toFixed(2))} pk)
                               </span>
                             )}
                           </td>
@@ -1953,7 +1953,7 @@ export default function AdminPage() {
                               <div className="space-y-1 max-w-[200px]">
                                 {cust.itemsBought.slice(0, 3).map((it, idx) => (
                                   <div key={idx} className="text-[11px] text-gray-700 truncate">
-                                    <span className="font-bold text-[#111613]">{it.totalQty}x</span>{' '}
+                                    <span className="font-bold text-[#111613]">{Number(it.totalQty.toFixed(2))}x</span>{' '}
                                     {it.name}
                                   </div>
                                 ))}
@@ -2423,11 +2423,11 @@ export default function AdminPage() {
                   <div>
                     <span className="text-gray-500 block">Total Kuantitas Baru:</span>
                     <strong className="text-sm font-mono text-[#111613]">
-                      {adjustedItems.reduce((acc, it) => acc + it.quantity, 0)} pack
+                      {Number(adjustedItems.reduce((acc, it) => acc + it.quantity, 0).toFixed(2))} pack
                     </strong>
                     {adjustingOrder.items && (
                       <span className="text-[10px] text-gray-400 block">
-                        (Order awal: {adjustingOrder.items.reduce((acc, it) => acc + it.quantity, 0)} pack)
+                        (Order awal: {Number(adjustingOrder.items.reduce((acc, it) => acc + it.quantity, 0).toFixed(2))} pack)
                       </span>
                     )}
                   </div>

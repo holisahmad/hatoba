@@ -863,7 +863,7 @@ export default function PosCashierTab({
                   Total Bayar
                 </span>
                 <span className="text-xs text-[#C59B47]">
-                  {cart.reduce((s, i) => s + i.quantity, 0)} Total Pack
+                  {Number(cart.reduce((s, i) => s + i.quantity, 0).toFixed(2))} Total Unit/Pack
                 </span>
               </div>
               <div className="font-serif-title font-bold text-xl text-[#C59B47]">
@@ -1289,7 +1289,7 @@ export default function PosCashierTab({
                         </div>
                       </td>
                       <td className="py-3 px-3 text-gray-600 max-w-[200px] truncate">
-                        {ord.items.map((i) => `${i.productName} (${i.quantity}x)`).join(', ')}
+                        {ord.items.map((i) => `${i.productName} (${Number(i.quantity.toFixed(2))}x)`).join(', ')}
                       </td>
                       <td className="py-3 px-3 font-mono font-bold text-emerald-800 whitespace-nowrap">
                         {formatIDR(ord.totalAmount)}

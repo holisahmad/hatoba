@@ -582,7 +582,7 @@ export default function FinanceERPPage() {
         ord.hubArea,
         ord.city,
         ord.marketingName || 'Organik Web/POS',
-        ord.items.map((i) => `${i.productName} (${i.quantity}x)`).join('; '),
+        ord.items.map((i) => `${i.productName} (${Number(i.quantity.toFixed(2))}x)`).join('; '),
         ord.totalAmount,
         ord.paymentMethod || 'TUNAI',
         ord.paymentStatus || 'LUNAS',
