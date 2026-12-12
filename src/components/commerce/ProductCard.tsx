@@ -194,9 +194,9 @@ export default function ProductCard({ product }: ProductCardProps) {
                     <span className="block text-[11px] text-gray-500">{v.weight}</span>
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                       <span className="text-xs font-bold text-[#0D281E] font-mono">
-                        {formatRupiah(v.price)}
+                        {v.price === 0 || v.packType === 'kg' ? 'Harga Nego' : formatRupiah(v.price)}
                       </span>
-                      {v.originalPrice && v.originalPrice > v.price && (
+                      {v.originalPrice && v.originalPrice > v.price && v.price > 0 && (
                         <span className="text-[10px] text-gray-400 line-through font-mono">
                           {formatRupiah(v.originalPrice)}
                         </span>
@@ -215,7 +215,11 @@ export default function ProductCard({ product }: ProductCardProps) {
               <strong className="text-[#141615] font-serif-title">{selectedVariant.portion}</strong>
             </div>
 
-            {selectedVariant.packType === 'partai' ? (
+            {selectedVariant.packType === 'kg' || selectedVariant.price === 0 ? (
+              <div className="p-2 rounded-lg bg-amber-50/90 border border-amber-200 text-[11px] text-amber-900">
+                Harga per <strong>Kg</strong> bersifat fluktuatif sesuai negosiasi &amp; volume pesanan. Hubungi admin via WhatsApp untuk konfirmasi stok &amp; harga hari ini.
+              </div>
+            ) : selectedVariant.packType === 'partai' ? (
               <div className="p-2 rounded-lg bg-emerald-50/80 border border-emerald-200/70 text-[11px] space-y-0.5">
                 <div className="flex justify-between items-center">
                   <span className="font-semibold text-emerald-900">Skema Harga Partai:</span>
@@ -241,7 +245,21 @@ export default function ProductCard({ product }: ProductCardProps) {
 
       {/* Footer / Add to Cart CTA */}
       <div className="p-4 sm:p-6 pt-0 border-t border-gray-100 mt-2">
-        {isInCart ? (
+        {selectedVariant.packType === 'kg' || selectedVariant.price === 0 ? (
+          <div className="pt-4">
+            <a
+              href={`https://wa.me/628217368358?text=${encodeURIComponent(
+                `Halo Admin HATOBA, saya ingin menanyakan stok dan harga nego per Kg hari ini untuk produk *${product.name}*. Terima kasih!`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-3 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md bg-[#25D366] hover:bg-[#1EBE5D] text-white"
+            >
+              <ShoppingBag className="w-4 h-4" />
+              <span>Tanya Harga Nego ({selectedVariant.name}) via WA</span>
+            </a>
+          </div>
+        ) : isInCart ? (
           /* ── State: Sudah ada di keranjang — tampilkan counter inline ── */
           <div className="flex flex-col gap-2.5 pt-4">
             {/* Counter Row */}

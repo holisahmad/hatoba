@@ -173,6 +173,18 @@ export default function PosCashierTab({
 
   // Add variant to POS Cart (with Partai Tier Pricing: ≥5 pack dapat potongan Rp 10.000/pack)
   const handleAddToCart = (product: AdminProduct, variant: any) => {
+    const isNegotiableKg = variant.packType === 'kg' || variant.price === 0 || variant.id.includes('-kg')
+    if (isNegotiableKg) {
+      setRawProductName(product.name)
+      setRawCustomProductName('')
+      setRawUnit('Kg')
+      setRawQty('')
+      setRawUnitPrice('')
+      setRawItemNote('')
+      setShowRawModal(true)
+      return
+    }
+
     setCart((prev) => {
       const existingIdx = prev.findIndex(
         (it) => it.productId === product.id && it.variantId === variant.id
@@ -493,13 +505,18 @@ export default function PosCashierTab({
               {/* Variant Buttons */}
               <div className="pt-2 border-t border-gray-100 space-y-1.5">
                 {prod.variants.map((v) => {
-                  const isPartai = v.packType === 'partai' || v.id.includes('partai')
+                  const isNegotiableKg = v.packType === 'kg' || v.price === 0 || v.id.includes('-kg')
+                  const isPartai = !isNegotiableKg && (v.packType === 'partai' || v.id.includes('partai'))
                   return (
                     <button
                       key={v.id}
                       type="button"
                       onClick={() => handleAddToCart(prod, v)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#F2ECE1] border border-[#EAE4DC] hover:border-[#C59B47] text-left flex items-center justify-between text-xs transition-colors group"
+                      className={`w-full px-3 py-2 rounded-xl border text-left flex items-center justify-between text-xs transition-colors group ${
+                        isNegotiableKg
+                          ? 'bg-amber-50/70 hover:bg-amber-100/80 border-amber-200 hover:border-amber-400'
+                          : 'bg-[#FAF8F5] hover:bg-[#F2ECE1] border-[#EAE4DC] hover:border-[#C59B47]'
+                      }`}
                     >
                       <div>
                         <span className="font-semibold text-[#111613] block group-hover:text-[#8C6B24]">
@@ -512,11 +529,16 @@ export default function PosCashierTab({
                               ≥5 pk: {formatIDR(v.price - 10000)}
                             </span>
                           )}
+                          {isNegotiableKg && (
+                            <span className="text-amber-800 font-semibold bg-amber-100 px-1 rounded">
+                              Isi harga saat klik
+                            </span>
+                          )}
                         </div>
                       </div>
                       <div className="text-right flex items-center gap-2">
-                        <span className="font-mono font-bold text-emerald-800">
-                          {formatIDR(v.price)}
+                        <span className={`font-mono font-bold ${isNegotiableKg ? 'text-amber-800' : 'text-emerald-800'}`}>
+                          {isNegotiableKg ? 'Harga Nego' : formatIDR(v.price)}
                         </span>
                         <span className="w-5 h-5 rounded-full bg-white border border-gray-300 group-hover:bg-[#8C6B24] group-hover:text-white flex items-center justify-center text-xs font-bold transition-colors">
                           +
@@ -1243,9 +1265,13 @@ export default function PosCashierTab({
                   }}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-gray-300 text-xs text-[#111613] font-semibold focus:outline-none focus:border-amber-600 focus:bg-white"
                 >
-                  <option value="Babat Fresh Frozen">Babat Fresh Frozen (Default: Kg)</option>
-                  <option value="Paru Fresh Frozen">Paru Fresh Frozen (Default: Dus 15–20 Kg)</option>
-                  <option value="Iga Fresh Frozen">Iga Fresh Frozen (Default: Kg)</option>
+                  <option value="Iga Sapi">Iga Sapi (Varian Kg · Nego)</option>
+                  <option value="Babat Sapi">Babat Sapi (Varian Kg · Nego)</option>
+                  <option value="Paru Sapi">Paru Sapi (Varian Kg · Nego)</option>
+                  <option value="Iso Sapi">Iso Sapi (Varian Kg · Nego)</option>
+                  <option value="Babat Fresh Frozen">Babat Fresh Frozen (Mentah · Kg)</option>
+                  <option value="Paru Fresh Frozen">Paru Fresh Frozen (Mentah · Dus 15–20 Kg)</option>
+                  <option value="Iga Fresh Frozen">Iga Fresh Frozen (Mentah · Kg)</option>
                   <option value="Lainnya">Produk Mentah Lainnya (Custom Input)</option>
                 </select>
               </div>

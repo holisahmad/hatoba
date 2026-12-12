@@ -1,7 +1,7 @@
 export interface ProductVariant {
   id: string
   name: string
-  packType: 'retail' | 'partai'
+  packType: 'retail' | 'partai' | 'kg'
   weight: string
   portion: string
   minQty: number

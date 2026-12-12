@@ -10,7 +10,7 @@ export interface CartItem {
   weight: string
   price: number
   basePrice?: number
-  packType?: 'retail' | 'partai'
+  packType?: 'retail' | 'partai' | 'kg'
   quantity: number
   packagingImage: string
   minQty: number
