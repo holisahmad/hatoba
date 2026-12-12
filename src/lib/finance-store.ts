@@ -305,98 +305,24 @@ export interface InitialCapitalConfig {
   lastUpdated: string
 }
 
-// In-Memory Storage & Fallback Cache
-let cachedTransactions: FinanceTransaction[] = [
-  {
-    id: 'FTX-20261101-001',
-    date: '2026-11-01',
-    type: 'IN',
-    category: 'INCOME_EQUITY_INJECTION',
-    account: 'BANK_MANDIRI',
-    amount: 35000000,
-    recipientOrPayer: 'Doni Kristiawan (Setoran Modal Pemilik)',
-    notes: 'Modal awal operasional perputaran kas HATOBA',
-    createdAt: '2026-11-01T08:00:00Z',
-    createdBy: 'Finance Manager',
-  },
-  {
-    id: 'FTX-20261102-002',
-    date: '2026-11-02',
-    type: 'OUT',
-    category: 'EXPENSE_ASSET_PURCHASE',
-    account: 'BANK_MANDIRI',
-    amount: 12500000,
-    recipientOrPayer: 'Toko Pendingin Denpasar',
-    notes: 'Beli 2 unit Chest Freezer 600L suhu -18°C',
-    createdAt: '2026-11-02T10:30:00Z',
-    createdBy: 'Finance Manager',
-  },
-  {
-    id: 'FTX-20261103-003',
-    date: '2026-11-03',
-    type: 'OUT',
-    category: 'EXPENSE_MEAT_PURCHASE',
-    account: 'BANK_MANDIRI',
-    amount: 15400000,
-    recipientOrPayer: 'RPH / Supplier Sapi',
-    notes: 'Pembelian bahan baku Babat, Iso & Iga Sapi 220 kg',
-    createdAt: '2026-11-03T11:00:00Z',
-    createdBy: 'Finance Manager',
-  },
-  {
-    id: 'FTX-20261104-004',
-    date: '2026-11-04',
-    type: 'OUT',
-    category: 'EXPENSE_PACKAGING',
-    account: 'KAS',
-    amount: 750000,
-    recipientOrPayer: 'Sentra Plastik & Vacuum',
-    notes: 'Plastik vacuum seal food grade + ice pack',
-    createdAt: '2026-11-04T13:00:00Z',
-    createdBy: 'Kasir',
-  },
-  {
-    id: 'FTX-20261108-005',
-    date: '2026-11-08',
-    type: 'IN',
-    category: 'INCOME_AR_COLLECTION',
-    account: 'BANK_MANDIRI',
-    amount: 3825000,
-    recipientOrPayer: 'Warung Bu Kris Denpasar',
-    referenceCode: 'HTB-ORD-20261105-8821',
-    notes: 'Pelunasan tagihan tempo invoice INV-HTB-ORD-20261105-8821',
-    createdAt: '2026-11-08T14:15:00Z',
-    createdBy: 'Finance Manager',
-  },
-  {
-    id: 'FTX-20261112-006',
-    date: '2026-11-12',
-    type: 'OUT',
-    category: 'EXPENSE_COLD_ELECTRICITY',
-    account: 'BANK_MANDIRI',
-    amount: 1450000,
-    recipientOrPayer: 'PLN Pascabayar',
-    notes: 'Listrik operasional freezer gudang cold chain',
-    createdAt: '2026-11-12T09:00:00Z',
-    createdBy: 'Finance Manager',
-  },
-]
+// In-Memory Storage & Fallback Cache (Clean Production State)
+let cachedTransactions: FinanceTransaction[] = []
 
 let cachedInventory: InventorySnapshot = {
   date: new Date().toISOString().slice(0, 10),
-  totalWeightKg: 185,
-  estimatedValue: 12950000, // Rp 12.950.000 (185 kg @ 70rb rata-rata HPP)
-  notes: 'Stok fisik daging & jeroan beku tersimpan rapi di freezer -18°C',
+  totalWeightKg: 0,
+  estimatedValue: 0,
+  notes: 'Belum ada data stock opname',
   recordedAt: new Date().toISOString(),
 }
 
 let cachedConfig: InitialCapitalConfig = {
-  initialCash: 1500000,
-  initialBank: 35000000,
-  initialInventoryValue: 10000000,
-  initialColdChainAssets: 12500000,
-  initialAccountsPayable: 4500000,
-  ownerInitialCapital: 54500000, // 1.5M + 35M + 10M + 12.5M - 4.5M
+  initialCash: 0,
+  initialBank: 0,
+  initialInventoryValue: 0,
+  initialColdChainAssets: 0,
+  initialAccountsPayable: 0,
+  ownerInitialCapital: 0,
   lastUpdated: new Date().toISOString(),
 }
 
@@ -408,7 +334,7 @@ export async function getFinanceTransactions(): Promise<FinanceTransaction[]> {
       .select('data')
       .order('created_at', { ascending: false })
 
-    if (!error && data && data.length > 0) {
+    if (!error && data) {
       cachedTransactions = data.map((d) => d.data as FinanceTransaction)
     }
   } catch {
@@ -455,28 +381,7 @@ export async function getInventorySnapshot(): Promise<InventorySnapshot> {
   return cachedInventory
 }
 
-let cachedStockOpnameHistory: StockOpnameRecord[] = [
-  {
-    id: 'SOP-20261110-01',
-    date: '2026-11-10',
-    recordedAt: '2026-11-10T20:30:00Z',
-    inspector: 'Checker Gudang Bali',
-    totalWeightKg: 195,
-    estimatedValue: 13650000,
-    freezerTempCelsius: -18.5,
-    notes: 'Opname rutin mingguan freezer 1 & 2. Kemasan vacuum seal utuh sempurna.',
-  },
-  {
-    id: 'SOP-20261116-02',
-    date: '2026-11-16',
-    recordedAt: '2026-11-16T18:00:00Z',
-    inspector: 'Finance Lead & Checker',
-    totalWeightKg: 185,
-    estimatedValue: 12950000,
-    freezerTempCelsius: -19.0,
-    notes: 'Stok fisik daging & jeroan beku tersimpan rapi di freezer suhu -19°C.',
-  },
-]
+let cachedStockOpnameHistory: StockOpnameRecord[] = []
 
 export async function getStockOpnameHistory(): Promise<StockOpnameRecord[]> {
   return cachedStockOpnameHistory.sort(
@@ -515,29 +420,7 @@ export async function updateInventorySnapshot(
 }
 
 // ==================== GOODS RECEIPT ENGINE (PENERIMAAN BARANG MASUK) ====================
-let cachedGoodsReceipts: GoodsReceiptRecord[] = [
-  {
-    id: 'GRN-20261114-01',
-    receiptDate: '2026-11-14',
-    receivedAt: '2026-11-14T09:15:00Z',
-    deliveryNoteNumber: 'SJ-HTB-DPS-20261114-082',
-    sourceOrigin: 'PUSAT_BALI',
-    sourceLabel: 'Sentra Produksi Cold Storage HATOBA Bali (Hub Denpasar)',
-    destinationHub: 'Hub Yogyakarta (Freezer Room Babarsari)',
-    carrierName: 'Armada Pendingin Cold Truck HATOBA (Plat DK-8891-AB)',
-    freezerTempCelsius: -18.5,
-    receiverName: 'Staf Gudang & Checker HATOBA',
-    items: [
-      { productName: 'Iga Sapi Super (1 Kg)', packQuantity: 50, weightKg: 50, condition: 'SEMPURNA_BEKU' },
-      { productName: 'Babat Sapi Putih Bersih (1 Kg)', packQuantity: 60, weightKg: 60, condition: 'SEMPURNA_BEKU' },
-      { productName: 'Iso / Usus Sapi Lembut (1 Kg)', packQuantity: 40, weightKg: 40, condition: 'SEMPURNA_BEKU' },
-      { productName: 'Paru Sapi Segar Gurih (1 Kg)', packQuantity: 35, weightKg: 35, condition: 'SEMPURNA_BEKU' },
-    ],
-    totalPacks: 185,
-    totalWeightKg: 185,
-    notes: 'Kargo tiba tepat waktu, suhu thermo -18.5°C, kemasan vacuum seal rapat tanpa kebocoran.',
-  },
-]
+let cachedGoodsReceipts: GoodsReceiptRecord[] = []
 
 export async function getGoodsReceipts(): Promise<GoodsReceiptRecord[]> {
   return cachedGoodsReceipts.sort(
@@ -584,24 +467,7 @@ export interface CashierReconciliation {
   reconciledAt: string
 }
 
-let cachedReconciliations: CashierReconciliation[] = [
-  {
-    id: 'REC-20261115-01',
-    date: '2026-11-15',
-    shiftLabel: 'Tutup Kasir Harian 15 Nov 2026',
-    systemCashTotal: 4850000,
-    actualCashCounted: 4850000,
-    cashDiscrepancy: 0,
-    systemTransferTotal: 8320000,
-    bankVerifiedTotal: 8320000,
-    transferDiscrepancy: 0,
-    status: 'BALANCED',
-    resolutionAction: 'SUDAH_COCOK',
-    notes: 'Kasir fisik uang pas Rp 4.850.000, mutasi Bank Mandiri klop 100%.',
-    reconciledBy: 'Finance Lead',
-    reconciledAt: '2026-11-15T21:00:00Z',
-  },
-]
+let cachedReconciliations: CashierReconciliation[] = []
 
 export async function getCashierReconciliations(): Promise<CashierReconciliation[]> {
   try {
@@ -610,7 +476,7 @@ export async function getCashierReconciliations(): Promise<CashierReconciliation
       .select('data')
       .order('created_at', { ascending: false })
 
-    if (!error && data && data.length > 0) {
+    if (!error && data) {
       cachedReconciliations = data.map((d) => d.data as CashierReconciliation)
     }
   } catch {

@@ -151,11 +151,11 @@ export default function FinanceERPPage() {
 
   // Form State: Stock Opname Nilai Stok Freezer
   const [showInventoryModal, setShowInventoryModal] = useState(false)
-  const [invWeightInput, setInvWeightInput] = useState<string>('185')
-  const [invValueInput, setInvValueInput] = useState<string>('12950000')
+  const [invWeightInput, setInvWeightInput] = useState<string>('0')
+  const [invValueInput, setInvValueInput] = useState<string>('0')
   const [invInspectorInput, setInvInspectorInput] = useState<string>('Finance Lead & Checker')
   const [invTempInput, setInvTempInput] = useState<string>('-18.5')
-  const [invNotesInput, setInvNotesInput] = useState<string>('Stok fisik daging & jeroan beku di freezer -18°C')
+  const [invNotesInput, setInvNotesInput] = useState<string>('')
   const [savingInv, setSavingInv] = useState(false)
 
   // Stock Opname History & Goods Receipt States

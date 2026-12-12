@@ -76,118 +76,10 @@ let cachedProducts: AdminProduct[] | null = null
 let cachedOrders: AdminOrder[] | null = null
 let cachedLogs: ActivityLog[] | null = null
 
-// Initial Fallback Orders
-const INITIAL_ORDERS: AdminOrder[] = [
-  {
-    id: 'ord-pos-sample',
-    referenceCode: 'POS-2611-P108',
-    createdAt: new Date(Date.now() - 3600000 * 1).toISOString(),
-    customerName: 'Ibu H. Siti Aminah',
-    businessName: 'Warung Nasi Campur Bali',
-    businessType: 'Restoran / Rumah Makan',
-    phone: '081398765432',
-    hubArea: 'Bali',
-    city: 'Denpasar',
-    marketingName: 'Kasir POS',
-    notes: 'Order Kasir Langsung',
-    items: [
-      {
-        productName: 'Mix 4 Lauk (Iga · Paru · Babat · Iso)',
-        variantName: 'Kemasan Ecer (1 pack · 3 porsi)',
-        quantity: 2,
-        unitPrice: 72500,
-        subtotal: 145000,
-      },
-    ],
-    totalAmount: 145000,
-    paidAmount: 145000,
-    changeAmount: 0,
-    paymentMethod: 'Tunai',
-    paymentStatus: 'LUNAS',
-    source: 'POS',
-    status: 'VERIFIED',
-    verifiedAt: new Date(Date.now() - 3600000 * 1).toISOString(),
-    statusNotes: 'Dibuat via Kasir POS (Tunai) — Lunas Rp 145.000',
-  },
-  {
-    id: 'ord-init-01',
-    referenceCode: 'ORD-2611-B892',
-    createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
-    customerName: 'Bpk. Hendra Gunawan',
-    businessName: 'Warung Bu Kris Express Denpasar',
-    businessType: 'Restoran / Rumah Makan',
-    phone: '081234567890',
-    hubArea: 'Bali',
-    city: 'Denpasar',
-    marketingName: 'Rian Wijaya',
-    notes: 'Kirim sebelum jam 10 WITA, tolong pastikan es pendingin cukup.',
-    items: [
-      {
-        productName: 'Babat Sapi Ungkep',
-        variantName: 'Partai 10 Pack (2.4 Kg)',
-        quantity: 2,
-        unitPrice: 285000,
-        subtotal: 570000,
-      },
-      {
-        productName: 'Paru Sapi Rempah Gurih',
-        variantName: 'Partai 10 Pack (2.4 Kg)',
-        quantity: 1,
-        unitPrice: 295000,
-        subtotal: 295000,
-      },
-    ],
-    totalAmount: 865000,
-    status: 'VERIFIED',
-    verifiedAt: new Date(Date.now() - 3600000 * 3).toISOString(),
-    statusNotes: 'Pembayaran DP 50% telah diterima via Mandiri.',
-  },
-  {
-    id: 'ord-init-02',
-    referenceCode: 'ORD-2611-Y415',
-    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-    customerName: 'Ibu Ratna Dewi',
-    businessName: 'Katering Sedap Malioboro',
-    businessType: 'Katering Acara',
-    phone: '081987654321',
-    hubArea: 'Yogyakarta',
-    city: 'Sleman',
-    marketingName: 'Siti Rahma',
-    notes: 'Kemasan vacuum pastikan beku keras -18°C.',
-    items: [
-      {
-        productName: 'Iga Sapi Potong Premium',
-        variantName: 'Partai 10 Pack (5.0 Kg)',
-        quantity: 2,
-        unitPrice: 650000,
-        subtotal: 1300000,
-      },
-    ],
-    totalAmount: 1300000,
-    status: 'PENDING',
-  },
-]
+// Initial Fallback Orders (Clean Production State)
+const INITIAL_ORDERS: AdminOrder[] = []
 
-const INITIAL_LOGS: ActivityLog[] = [
-  {
-    id: 'log-init-01',
-    action: 'POS_TRANSACTION',
-    title: 'Transaksi Kasir POS',
-    description: 'Transaksi Kasir POS-2611-P108 dari Ibu H. Siti Aminah senilai Rp 145.000 (Tunai)',
-    adminUser: 'Kasir POS',
-    timestamp: new Date(Date.now() - 3600000 * 1).toISOString(),
-    metadata: { referenceCode: 'POS-2611-P108', totalAmount: 145000 },
-  },
-  {
-    id: 'log-init-02',
-    action: 'ORDER_RECEIVED',
-    title: 'Order Baru Masuk',
-    description: 'Pesanan ORD-2611-Y415 dari Ibu Ratna Dewi (Sleman) senilai Rp 1.300.000',
-    adminUser: 'Sistem Web',
-    timestamp: new Date(Date.now() - 3600000 * 2).toISOString(),
-    metadata: { referenceCode: 'ORD-2611-Y415', totalAmount: 1300000 },
-  },
-]
+const INITIAL_LOGS: ActivityLog[] = []
 
 // ==================== ORDERS STORE (SUPABASE + CACHE) ====================
 export async function getAdminOrders(): Promise<AdminOrder[]> {
@@ -202,13 +94,12 @@ export async function getAdminOrders(): Promise<AdminOrder[]> {
       return cachedOrders || INITIAL_ORDERS
     }
 
-    if (data && data.length > 0) {
+    if (data) {
       const orders = data.map((row) => row.data as AdminOrder)
       cachedOrders = orders
       return orders
     }
 
-    // If empty in DB, return initial orders
     return cachedOrders || INITIAL_ORDERS
   } catch (err) {
     console.warn('[admin-store] getAdminOrders fallback:', (err as Error).message)
@@ -742,7 +633,7 @@ export async function getActivityLogs(): Promise<ActivityLog[]> {
       return cachedLogs || INITIAL_LOGS
     }
 
-    if (data && data.length > 0) {
+    if (data) {
       const logs = data.map((r) => r.data as ActivityLog)
       cachedLogs = logs
       return logs
